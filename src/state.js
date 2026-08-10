@@ -14,10 +14,10 @@ export const state = {
   walkthroughIndex: 0,
   walkthroughState: solvedStateString.split(""),
   sourceValidationStatus: "idle",
-  sourceValidationMessage: "We'll check this cube when you click Next.",
+  sourceValidationMessage: "We'll check this cube when you click Continue.",
   targetValidationStatus: "idle",
-  targetValidationMessage: "We'll check this pattern when you click Generate Steps.",
-  step3ViewMode: "2d",
+  targetValidationMessage: "We'll check this pattern when you click Continue.",
+  step3ViewMode: "3d",
   error: ""
 };
 
@@ -37,8 +37,8 @@ function notify() {
 
 export function resetValidationState(kind) {
   const defaults = {
-    source: "We'll check this cube when you click Next.",
-    target: "We'll check this pattern when you click Generate Steps."
+    source: "We'll check this cube when you click Continue.",
+    target: "We'll check this pattern when you click Continue."
   };
   state[`${kind}ValidationStatus`] = "idle";
   state[`${kind}ValidationMessage`] = defaults[kind];
@@ -98,17 +98,25 @@ export function setTargetRandom() {
 }
 
 export function applyScramble(text) {
-  const formattedText = text
-    .replace(/\s+/g, "")
-    .replace(/([UuRrFfDdLlBb][2']?)/g, "$1 ")
-    .trim()
-    .toUpperCase();
-  state.sourceScrambleText = formattedText;
-  if (!formattedText) {
+  const rawText = typeof text === "string" ? text : "";
+  const compactText = rawText.replace(/\s+/g, "").toUpperCase();
+  const tokens = compactText.match(/[URFDLB](?:2|')?/g) || [];
+  const formattedText = tokens.join(" ");
+
+  state.sourceScrambleText = rawText.trim().replace(/\s+/g, " ").toUpperCase();
+  if (!compactText) {
     state.error = "Enter a scramble first.";
     notify();
     return false;
   }
+
+  if (tokens.join("") !== compactText) {
+    state.error = "Invalid scramble. Use standard notation (U R F D L B with optional ' or 2).";
+    notify();
+    return false;
+  }
+
+  state.sourceScrambleText = formattedText;
 
   try {
     const cube = new Cube();
@@ -140,10 +148,16 @@ export function setTargetPatternById(patternId) {
 export function paintSticker(kind, faceIndex, stickerIndex) {
   const paintProp = kind === "source" ? "paintFace" : "targetPaintFace";
   const stickers = kind === "source" ? state.sourceState : state.targetState;
-  
-  stickers[(faceIndex * 9) + stickerIndex] = state[paintProp];
+  const stickerOffset = (faceIndex * 9) + stickerIndex;
+  if (stickers[stickerOffset] === state[paintProp]) return;
+
+  stickers[stickerOffset] = state[paintProp];
   resetValidationState(kind);
   state.error = "";
+
+  if (kind === "source") {
+    state.sourceScrambleText = "";
+  }
 
   if (kind === "target") {
     state.targetPattern = patterns.find((p) => p.id === "custom");
@@ -211,9 +225,17 @@ export function resetWalkthrough() {
   notify();
 }
 
-export function toggleStep3ViewMode() {
-  state.step3ViewMode = state.step3ViewMode === "2d" ? "3d" : "2d";
+export function setStep3ViewMode(viewMode) {
+  if (!["2d", "3d"].includes(viewMode) || state.step3ViewMode === viewMode) {
+    return;
+  }
+
+  state.step3ViewMode = viewMode;
   notify();
+}
+
+export function toggleStep3ViewMode() {
+  setStep3ViewMode(state.step3ViewMode === "2d" ? "3d" : "2d");
 }
 
 export function generateMoves() {

@@ -12,6 +12,8 @@ export function renderCubeNet(container, stickers, interactive, activeFace, onSt
       const sticker = document.createElement("button");
       sticker.type = "button";
       sticker.className = "sticker";
+      sticker.dataset.faceIndex = String(faceIndex);
+      sticker.dataset.stickerIndex = String(i);
       if (isCenterSticker) {
         sticker.classList.add("center");
         sticker.textContent = face;
@@ -44,6 +46,83 @@ export function renderCubeNet(container, stickers, interactive, activeFace, onSt
       container.appendChild(sticker);
     }
   });
+
+  if (activeFace && faces.includes(activeFace)) {
+    const position = mapToNet(activeFace, 0, 0);
+    const faceHighlight = document.createElement("div");
+    faceHighlight.className = "net-face-highlight";
+    faceHighlight.setAttribute("aria-hidden", "true");
+    faceHighlight.style.gridRow = `${position.gridRow} / span 3`;
+    faceHighlight.style.gridColumn = `${position.gridCol} / span 3`;
+    container.appendChild(faceHighlight);
+  }
+}
+
+export function bindStickerPainting(container, onStickerPaint) {
+  let activePointerId = null;
+  let paintedStickers = new Set();
+
+  const getSticker = (target) => {
+    if (!target || typeof target.closest !== "function") return null;
+
+    const sticker = target.closest(".sticker");
+    return sticker && container.contains(sticker) ? sticker : null;
+  };
+
+  const paintStickerFromElement = (sticker) => {
+    if (!sticker || sticker.disabled || sticker.classList.contains("center")) return;
+
+    const faceIndex = Number(sticker.dataset.faceIndex);
+    const stickerIndex = Number(sticker.dataset.stickerIndex);
+    if (!Number.isInteger(faceIndex) || !Number.isInteger(stickerIndex)) return;
+
+    const key = `${faceIndex}:${stickerIndex}`;
+    if (paintedStickers.has(key)) return;
+
+    paintedStickers.add(key);
+    if (onStickerPaint) onStickerPaint(faceIndex, stickerIndex);
+  };
+
+  container.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || activePointerId !== null) return;
+
+    const sticker = getSticker(event.target);
+    if (!sticker || sticker.disabled || sticker.classList.contains("center")) return;
+
+    activePointerId = event.pointerId;
+    paintedStickers = new Set();
+    container.classList.add("is-painting");
+    if (typeof container.setPointerCapture === "function") {
+      try {
+        container.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture is an enhancement; painting still works without it.
+      }
+    }
+    paintStickerFromElement(sticker);
+  });
+
+  container.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== activePointerId) return;
+
+    const elementAtPoint = document.elementFromPoint(event.clientX, event.clientY);
+    paintStickerFromElement(getSticker(elementAtPoint) || getSticker(event.target));
+  });
+
+  const endPainting = (event) => {
+    if (event.pointerId !== activePointerId) return;
+
+    const pointerId = activePointerId;
+    activePointerId = null;
+    paintedStickers.clear();
+    container.classList.remove("is-painting");
+    if (typeof container.hasPointerCapture === "function" && container.hasPointerCapture(pointerId)) {
+      container.releasePointerCapture(pointerId);
+    }
+  };
+
+  window.addEventListener("pointerup", endPainting);
+  window.addEventListener("pointercancel", endPainting);
 }
 
 function mapToNet(face, row, col) {
@@ -99,11 +178,4 @@ export function buildPatternSelect(element, currentPatternId) {
     .map((p) => `<option value="${p.id}">${p.name}</option>`)
     .join("");
   element.value = currentPatternId;
-}
-
-export function renderValidationMessage(element, status, message) {
-  element.textContent = message;
-  element.classList.toggle("idle", status === "idle");
-  element.classList.toggle("valid", status === "valid");
-  element.classList.toggle("invalid", status === "invalid");
 }

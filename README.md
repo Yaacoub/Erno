@@ -2,7 +2,7 @@
 
 ![Status: Beta](https://img.shields.io/badge/status-beta-blue)
 
-Simple visual tool to create Rubik's Cube patterns from a custom or scrambled state.
+Simple visual tool to create 3x3 cube patterns from a custom or scrambled state.
 
 Live page: https://yaacoub.github.io/apps/erno
 
@@ -27,7 +27,7 @@ src/
   ├── style.css          # Responsive typography, custom CSS grid/3D scenes, and spacing variables
   ├── constants.js       # Solved states, color values, face naming, and preset algorithms list
   ├── state.js           # Unified State Store (maintains state object, mutations, and notify subscribers)
-  ├── cube/              # Encapsulated Rubik's Cube Domain Logic
+  ├── cube/              # Encapsulated 3x3 cube domain logic
   │   ├── validator.js   # Parity math checking, sticker validity, and count checks
   │   ├── solver.js      # solveSingle, move cancellation/simplification engine, and tokenizer
   │   └── index.js       # Unified module facade exports

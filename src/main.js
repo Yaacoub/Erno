@@ -13,16 +13,16 @@ import {
   nextMove,
   prevMove,
   resetWalkthrough,
-  toggleStep3ViewMode,
+  setStep3ViewMode,
   nextWizardStep,
   prevWizardStep
 } from "./state.js";
 import {
   renderCubeNet,
+  bindStickerPainting,
   buildPalette,
   updatePaletteActive,
-  buildPatternSelect,
-  renderValidationMessage
+  buildPatternSelect
 } from "./ui/editor.js";
 import { renderWizard } from "./ui/wizard.js";
 import { renderWalkthroughPreview, renderAlgorithmOutput } from "./ui/walkthrough.js";
@@ -32,106 +32,153 @@ app.innerHTML = `
   <main class="layout">
     <header class="hero">
       <div class="hero-left">
-        <div style="display: flex; align-items: baseline; gap: var(--s);">
+        <div class="hero-title-row">
           <h1>Erno</h1>
-          <span class="beta-tag">Beta</span>
+          <p class="hero-subtitle">Create 3x3 cube patterns from any scramble or custom cube state.</p>
+          <div class="header-links">
+            <a href="https://github.com/yaacoub/Erno" target="_blank" rel="noopener noreferrer" aria-label="View Erno on GitHub">
+              <span class="github-link-label">GitHub</span>
+              <span class="material-symbols-outlined external-link-icon" aria-hidden="true">open_in_new</span>
+            </a>
+          </div>
         </div>
-        <p>Turn your 3x3 Rubik's cube into a pattern by following step-by-step moves.</p>
-      </div>
-      <div class="header-links">
-        <a href="https://github.com/yaacoub/Erno" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </header>
 
-    <div class="stepper" aria-hidden="true" id="wizardStepper">
-      <div class="step-indicator active" data-ind="1"><span>1</span> Input</div>
-      <div class="step-indicator" data-ind="2"><span>2</span> Pattern</div>
-      <div class="step-indicator" data-ind="3"><span>3</span> Complete</div>
-    </div>
-
     <div class="wizard-container">
       <section id="step1" class="section-block controls compact-section wizard-step card" data-step="1">
-        <h2>1. Input Your Cube</h2>
-        <p>Paste a scramble, pick a preset, or paint stickers manually.</p>
-        <div class="row">
-          <input id="scrambleInput" type="text" placeholder="Example: R U R' U' F2" aria-label="Scramble notation" />
-          <button id="applyScramble" class="btn-secondary">Apply</button>
-        </div>
-        <div class="row paint-controls-row">
-          <div id="paintPalette" class="palette"></div>
-          <button id="setSolved" class="btn-secondary">Solved</button>
-          <button id="setRandom" class="btn-secondary">Random</button>
-        </div>
-        <div class="source-cube-wrap">
-          <div id="sourceCube" class="cube-net"></div>
-          <p id="sourceValidity" class="validity-line idle">We'll check this cube when you click Next.</p>
+        <div class="section-layout">
+          <div class="section-cube-column">
+            <div class="source-cube-wrap">
+              <div id="sourceCube" class="cube-net"></div>
+            </div>
+          </div>
+          <div class="section-controls-column">
+            <h2>1. Set Your Starting Cube</h2>
+            <p class="section-subtitle">Enter a scramble, start from solved, or paint the stickers to match your cube.</p>
+            <p id="sourceError" class="app-error" data-error-slot="1" role="alert" aria-live="polite"></p>
+            <div class="row">
+              <input id="scrambleInput" type="text" placeholder="Example: R U R' U' F2" aria-label="Scramble notation" />
+              <button id="applyScramble" class="btn-secondary">Apply Scramble</button>
+            </div>
+            <div class="row paint-controls-row">
+              <button id="setSolved" class="btn-secondary btn-with-icon">
+                <span class="material-symbols-outlined button-icon" aria-hidden="true">check_circle</span>
+                Solved
+              </button>
+              <button id="setRandom" class="btn-secondary btn-with-icon">
+                <span class="material-symbols-outlined button-icon" aria-hidden="true">shuffle</span>
+                Random
+              </button>
+              <hr class="palette-divider" />
+              <div class="palette-control">
+                <span class="material-symbols-outlined palette-icon" title="Paint colors" aria-hidden="true">palette</span>
+                <div id="paintPalette" class="palette"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       <section id="step2" class="section-block controls compact-section wizard-step card" data-step="2">
-        <h2>2. Choose Target Pattern</h2>
-        <p>Select a predefined final pattern, or manually paint stickers.</p>
-        <div class="row">
-          <select id="patternSelect"></select>
-        </div>
-        <div class="row paint-controls-row">
-          <div id="targetPaintPalette" class="palette"></div>
-          <button id="setTargetSolved" class="btn-secondary">Solved</button>
-          <button id="setTargetRandom" class="btn-secondary">Random</button>
-        </div>
-        <div class="target-preview-wrap">
-          <div id="targetCube" class="cube-net"></div>
-          <p id="targetValidity" class="validity-line idle">We'll check this pattern when you click Generate Steps.</p>
+        <div class="section-layout">
+          <div class="section-cube-column">
+            <div class="target-preview-wrap">
+              <div id="targetCube" class="cube-net"></div>
+            </div>
+          </div>
+          <div class="section-controls-column">
+            <h2>2. Choose Your Target Pattern</h2>
+            <p class="section-subtitle">Choose a preset pattern or paint a custom design on the cube.</p>
+            <p id="targetError" class="app-error" data-error-slot="2" role="alert" aria-live="polite"></p>
+            <div class="row">
+              <div class="select-control">
+                <select id="patternSelect" class="btn-secondary"></select>
+                <span class="material-symbols-outlined select-icon" aria-hidden="true">expand_more</span>
+              </div>
+            </div>
+            <div class="row paint-controls-row">
+              <button id="setTargetSolved" class="btn-secondary btn-with-icon">
+                <span class="material-symbols-outlined button-icon" aria-hidden="true">check_circle</span>
+                Solved
+              </button>
+              <button id="setTargetRandom" class="btn-secondary btn-with-icon">
+                <span class="material-symbols-outlined button-icon" aria-hidden="true">shuffle</span>
+                Random
+              </button>
+              <hr class="palette-divider" />
+              <div class="palette-control">
+                <span class="material-symbols-outlined palette-icon" title="Paint colors" aria-hidden="true">palette</span>
+                <div id="targetPaintPalette" class="palette"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       <section id="step3" class="section-block controls output walkthrough-block wizard-step card" data-step="3">
-        <div class="step-heading-row">
-          <h2>3. Follow the Moves</h2>
-          <button id="toggleStep3View" class="btn-secondary preview-toggle-btn" type="button">Switch to 3D</button>
-        </div>
-        <p>Follow the sequence step-by-step to reach the target pattern.</p>
-        <div class="walkthrough-preview-wrap">
-          <div id="walkthroughCube" class="walkthrough-preview-surface"></div>
-        </div>
-        <div id="algorithmOutput" class="algorithm-box" aria-live="polite"></div>
-        
-        <details class="help-details">
-          <summary>
-            <span style="padding-left: 6px;">What do these letters mean?</span>
-          </summary>
-          <div class="help-content">
-             <p class="hint">Current result is fast and correct, but not always the shortest possible sequence.</p>
-             <div class="notation">
-               <p><strong>U</strong> = Up, <strong>R</strong> = Right, <strong>F</strong> = Front, <strong>D</strong> = Down, <strong>L</strong> = Left, <strong>B</strong> = Back.</p>
-               <p>No suffix = clockwise quarter-turn, <strong>'</strong> = counter-clockwise quarter-turn, <strong>2</strong> = half-turn (180 degrees).</p>
-             </div>
+        <div class="section-layout">
+          <div class="section-cube-column">
+            <div class="preview-toggle-row">
+              <div id="toggleStep3View" class="preview-toggle-btn" role="group" aria-label="Cube view">
+                <button class="preview-toggle-option" data-view="2d" type="button" aria-pressed="false">2D</button>
+                <button class="preview-toggle-option active" data-view="3d" type="button" aria-pressed="true">3D</button>
+              </div>
+            </div>
+            <div class="walkthrough-preview-wrap">
+              <div id="walkthroughCube" class="walkthrough-preview-surface"></div>
+            </div>
           </div>
-        </details>
+          <div class="section-controls-column">
+            <h2>3. Follow the Moves</h2>
+            <p>Follow each move to transform your starting cube into the target pattern.</p>
+            <p id="walkthroughError" class="app-error" data-error-slot="3" role="alert" aria-live="polite"></p>
+            <div id="algorithmOutput" class="algorithm-box" aria-live="polite"></div>
 
-        <div class="row buttons-row walkthrough-buttons">
-          <button id="resetWalkthrough" class="nav-btn btn-secondary icon-btn" title="Reset to start" aria-label="Reset to start">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path d="M19 5.5L10 12l9 6.5zM7 5h2v14H7z"/>
-            </svg>
-          </button>
-          <button id="prevMove" class="nav-btn btn-secondary icon-btn" title="Previous Move" aria-label="Previous move">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path d="M15 18l-8-6 8-6z"/>
-            </svg>
-          </button>
-          <button id="nextMove" class="btn-primary nav-btn icon-btn" title="Next Move" aria-label="Next Move">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path d="M9 6l8 6-8 6z"/>
-            </svg>
-          </button>
+            <div class="row buttons-row walkthrough-buttons">
+              <button id="resetWalkthrough" class="nav-btn btn-secondary icon-btn" title="Reset to start" aria-label="Reset to start">
+                <span class="material-symbols-outlined" aria-hidden="true">first_page</span>
+              </button>
+              <button id="prevMove" class="nav-btn btn-secondary icon-btn" title="Previous Move" aria-label="Previous move">
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+              </button>
+              <button id="nextMove" class="btn-primary nav-btn icon-btn" title="Next Move" aria-label="Next Move">
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <details class="help-details">
+              <summary>
+                <span style="padding-left: 6px;">What do these letters mean?</span>
+              </summary>
+              <div class="help-content">
+                 <p class="hint">Current result is fast and correct, but not always the shortest possible sequence.</p>
+                 <p><strong>U</strong> = Up<br><strong>R</strong> = Right<br><strong>F</strong> = Front<br><strong>D</strong> = Down<br><strong>L</strong> = Left<br><strong>B</strong> = Back</p>
+                 <p>No suffix = clockwise quarter-turn<br><strong>'</strong> = counter-clockwise quarter-turn<br><strong>2</strong> = half-turn (180 degrees)</p>
+              </div>
+            </details>
+          </div>
         </div>
       </section>
     </div>
 
     <div class="wizard-nav" id="wizardNav">
-      <button id="wizardPrev" class="btn-secondary">Previous</button>
-      <button id="wizardNext" class="btn-primary">Next</button>
+      <div class="wizard-nav-content">
+        <div class="stepper" aria-hidden="true" id="wizardStepper">
+          <div class="step-indicator active" data-ind="1"><span>1</span> Input</div>
+          <span class="step-connector" data-connector="1"></span>
+          <div class="step-indicator" data-ind="2"><span>2</span> Pattern</div>
+          <span class="step-connector" data-connector="2"></span>
+          <div class="step-indicator" data-ind="3"><span>3</span> Moves</div>
+        </div>
+        <div class="wizard-actions">
+          <button id="wizardPrev" class="btn-secondary">Previous</button>
+          <button id="wizardNext" class="btn-primary nav-btn wizard-next-btn">
+            <span class="wizard-next-label">Continue</span>
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </div>
     </div>
   </main>
 `;
@@ -146,14 +193,22 @@ const paintPaletteEl = document.querySelector("#paintPalette");
 const targetPaintPaletteEl = document.querySelector("#targetPaintPalette");
 const wizardPrevBtn = document.querySelector("#wizardPrev");
 const wizardNextBtn = document.querySelector("#wizardNext");
-const sourceStatusEl = document.querySelector("#sourceValidity");
-const targetStatusEl = document.querySelector("#targetValidity");
+const errorSlotEls = [...document.querySelectorAll("[data-error-slot]")];
 const toggleStep3ViewBtn = document.querySelector("#toggleStep3View");
+const layoutEl = document.querySelector(".layout");
+const wizardContainerEl = document.querySelector(".wizard-container");
+const wizardNavEl = document.querySelector("#wizardNav");
 
 // Initialize elements
 buildPalette(paintPaletteEl, state.paintFace, (face) => setPaintFace("source", face));
 buildPalette(targetPaintPaletteEl, state.targetPaintFace, (face) => setPaintFace("target", face));
 buildPatternSelect(patternSelectEl, state.targetPattern.id);
+bindStickerPainting(sourceCubeEl, (faceIndex, stickerIndex) => {
+  paintSticker("source", faceIndex, stickerIndex);
+});
+bindStickerPainting(targetCubeEl, (faceIndex, stickerIndex) => {
+  paintSticker("target", faceIndex, stickerIndex);
+});
 
 // Bind Event Handlers
 bind("#applyScramble", "click", () => applyScramble(scrambleInputEl.value));
@@ -164,7 +219,9 @@ bind("#setTargetRandom", "click", setTargetRandom);
 bind("#prevMove", "click", prevMove);
 bind("#nextMove", "click", nextMove);
 bind("#resetWalkthrough", "click", resetWalkthrough);
-bind("#toggleStep3View", "click", toggleStep3ViewMode);
+toggleStep3ViewBtn.querySelectorAll(".preview-toggle-option").forEach((option) => {
+  option.addEventListener("click", () => setStep3ViewMode(option.dataset.view));
+});
 
 bind("#wizardPrev", "click", () => {
   if (prevWizardStep()) {
@@ -182,14 +239,28 @@ patternSelectEl.addEventListener("change", () => {
   setTargetPatternById(patternSelectEl.value);
 });
 
+window.addEventListener("resize", syncWizardNavigation);
+
 function bind(selector, event, handler) {
   document.querySelector(selector).addEventListener(event, handler);
 }
 
 // Render loop linked to subscription
 function renderAll(currentState) {
-  renderValidationMessage(sourceStatusEl, currentState.sourceValidationStatus, currentState.sourceValidationMessage);
-  renderValidationMessage(targetStatusEl, currentState.targetValidationStatus, currentState.targetValidationMessage);
+  const isSourceValidationError = currentState.error.startsWith("Input cube state is invalid");
+  const isTargetValidationError = currentState.error.startsWith("Target pattern state is invalid");
+  const visibleError = isSourceValidationError
+    ? currentState.sourceValidationMessage
+    : isTargetValidationError
+      ? currentState.targetValidationMessage
+      : currentState.error;
+  const activeErrorSlot = String(currentState.wizardStep);
+
+  errorSlotEls.forEach((errorSlotEl) => {
+    const shouldShow = errorSlotEl.dataset.errorSlot === activeErrorSlot && Boolean(visibleError);
+    errorSlotEl.textContent = shouldShow ? visibleError : "";
+    errorSlotEl.classList.toggle("visible", shouldShow);
+  });
 
   renderCubeNet(sourceCubeEl, currentState.sourceState, true, null, (faceIndex, stickerIndex) => {
     paintSticker("source", faceIndex, stickerIndex);
@@ -207,6 +278,17 @@ function renderAll(currentState) {
 
   scrambleInputEl.value = currentState.sourceScrambleText;
   patternSelectEl.value = currentState.targetPattern.id;
+  syncWizardNavigation();
+}
+
+function syncWizardNavigation() {
+  const contentBottom = wizardContainerEl.getBoundingClientRect().bottom;
+  const navHeight = wizardNavEl.getBoundingClientRect().height;
+  const fixedNavTop = window.innerHeight - navHeight;
+  const shouldFlow = contentBottom > fixedNavTop + 1;
+
+  layoutEl.classList.toggle("wizard-nav-flow", shouldFlow);
+  wizardNavEl.classList.toggle("flow", shouldFlow);
 }
 
 // Initial render

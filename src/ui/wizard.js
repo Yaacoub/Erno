@@ -14,17 +14,14 @@ export function renderWizard(state, elements) {
     el.classList.toggle("completed", parseInt(el.dataset.ind, 10) < state.wizardStep);
   });
 
-  wizardPrevBtn.style.visibility = state.wizardStep === 1 ? "hidden" : "visible";
+  document.querySelectorAll(".step-connector").forEach((el) => {
+    el.classList.toggle("completed", parseInt(el.dataset.connector, 10) < state.wizardStep);
+  });
 
-  if (state.wizardStep === 3) {
-    wizardNextBtn.style.display = "none";
-  } else {
-    wizardNextBtn.style.display = "inline-flex";
-    if (state.wizardStep === 1) {
-      wizardNextBtn.textContent = "Next";
-    } else if (state.wizardStep === 2) {
-      wizardNextBtn.textContent = "Generate Steps";
-    }
-    wizardNextBtn.disabled = false;
-  }
+  wizardPrevBtn.style.display = "inline-flex";
+  wizardPrevBtn.disabled = state.wizardStep === 1;
+
+  wizardNextBtn.style.display = "inline-flex";
+  wizardNextBtn.querySelector(".wizard-next-label").textContent = "Continue";
+  wizardNextBtn.disabled = state.wizardStep === 3;
 }

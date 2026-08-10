@@ -6,8 +6,11 @@ export function renderWalkthroughPreview(walkthroughCubeEl, toggleStep3ViewBtn, 
   const activeFace = upcomingMove ? upcomingMove[0] : null;
 
   const isThreeDimensional = state.step3ViewMode === "3d";
-  toggleStep3ViewBtn.textContent = isThreeDimensional ? "Switch to 2D" : "Switch to 3D";
-  toggleStep3ViewBtn.setAttribute("aria-pressed", String(isThreeDimensional));
+  toggleStep3ViewBtn.querySelectorAll(".preview-toggle-option").forEach((option) => {
+    const isSelected = option.dataset.view === state.step3ViewMode;
+    option.classList.toggle("active", isSelected);
+    option.setAttribute("aria-pressed", String(isSelected));
+  });
 
   walkthroughCubeEl.classList.toggle("is-3d", isThreeDimensional);
   walkthroughCubeEl.classList.toggle("is-2d", !isThreeDimensional);
