@@ -1,3 +1,5 @@
+<img align="left" src="assets/Logo (Alt).png" alt="Erno logo" width="32" style="padding-right: 10px;" />
+
 # Erno
 
 ![Status: Beta](https://img.shields.io/badge/status-beta-blue)
@@ -13,9 +15,9 @@ Erno helps users move from one cube state to another with clear algorithm output
 ## Core Features
 
 - **Input Scrambling**: Paste standard scramble text (e.g. `R U R' U' F2`) to automatically configure the initial cube state.
-- **Manual Painting**: Interactively color the stickers of the source or target cube via color selectors (clicking fixed center stickers is prevented).
+- **Manual Painting**: Interactively color the stickers of the source or target cube via color selectors in either 2D or rotatable 3D views (clicking fixed center stickers is prevented).
 - **Target Presets**: Select from standard pattern algorithms (e.g. checkerboards, crosses, cube-in-a-cube) or design a custom layout.
-- **Walkthrough Engine**: Step-by-step move walkthrough highlighting the current action in monospace notation alongside a 2D or interactive 3D CSS model.
+- **Walkthrough Engine**: Step-by-step move walkthrough highlighting the current action in monospace notation alongside a 2D or interactive 3D CSS model. Each of the three steps can switch between 2D and 3D cube views.
 
 ## Tech Stack & Architecture
 
@@ -64,6 +66,9 @@ npm install
 ```bash
 # Start Vite local development server
 npm run dev
+
+# Start Vite and expose the development server on the network
+npm run dev -- --host
 
 # Compile and optimize production bundle
 npm run build

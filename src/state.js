@@ -17,7 +17,9 @@ export const state = {
   sourceValidationMessage: "We'll check this cube when you click Continue.",
   targetValidationStatus: "idle",
   targetValidationMessage: "We'll check this pattern when you click Continue.",
-  step3ViewMode: "3d",
+  sourceViewMode: "2d",
+  targetViewMode: "2d",
+  step3ViewMode: "2d",
   error: ""
 };
 
@@ -225,13 +227,28 @@ export function resetWalkthrough() {
   notify();
 }
 
-export function setStep3ViewMode(viewMode) {
-  if (!["2d", "3d"].includes(viewMode) || state.step3ViewMode === viewMode) {
+export function setCubeViewMode(kind, viewMode) {
+  const viewProps = {
+    source: "sourceViewMode",
+    target: "targetViewMode",
+    walkthrough: "step3ViewMode"
+  };
+  if (!viewProps[kind] || !["2d", "3d"].includes(viewMode)) {
     return;
   }
 
-  state.step3ViewMode = viewMode;
+  if (Object.values(viewProps).every((viewProp) => state[viewProp] === viewMode)) {
+    return;
+  }
+
+  Object.values(viewProps).forEach((viewProp) => {
+    state[viewProp] = viewMode;
+  });
   notify();
+}
+
+export function setStep3ViewMode(viewMode) {
+  setCubeViewMode("walkthrough", viewMode);
 }
 
 export function toggleStep3ViewMode() {

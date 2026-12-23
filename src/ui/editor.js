@@ -7,6 +7,12 @@ export function renderCubeNet(container, stickers, interactive, activeFace, onSt
   container.classList.toggle("static-net", !interactive);
 
   faces.forEach((face, faceIndex) => {
+    const faceElement = document.createElement("div");
+    faceElement.className = "cube-net-face";
+    const facePosition = mapToNet(face, 0, 0);
+    faceElement.style.gridRow = `${facePosition.gridRow} / span 3`;
+    faceElement.style.gridColumn = `${facePosition.gridCol} / span 3`;
+
     for (let i = 0; i < 9; i += 1) {
       const isCenterSticker = i === 4;
       const sticker = document.createElement("button");
@@ -22,9 +28,8 @@ export function renderCubeNet(container, stickers, interactive, activeFace, onSt
 
       const row = Math.floor(i / 3);
       const col = i % 3;
-      const position = mapToNet(face, row, col);
-      sticker.style.gridRowStart = String(position.gridRow);
-      sticker.style.gridColumnStart = String(position.gridCol);
+      sticker.style.gridRowStart = String(row + 1);
+      sticker.style.gridColumnStart = String(col + 1);
 
       const char = stickers[(faceIndex * 9) + i];
       sticker.style.background = colorHexByFace[char] || "#808080";
@@ -43,8 +48,10 @@ export function renderCubeNet(container, stickers, interactive, activeFace, onSt
         }
       }
 
-      container.appendChild(sticker);
+      faceElement.appendChild(sticker);
     }
+
+    container.appendChild(faceElement);
   });
 
   if (activeFace && faces.includes(activeFace)) {

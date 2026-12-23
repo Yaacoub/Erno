@@ -13,19 +13,25 @@ import {
   nextMove,
   prevMove,
   resetWalkthrough,
+  setCubeViewMode,
   setStep3ViewMode,
   nextWizardStep,
   prevWizardStep
 } from "./state.js";
 import {
-  renderCubeNet,
   bindStickerPainting,
   buildPalette,
   updatePaletteActive,
   buildPatternSelect
 } from "./ui/editor.js";
 import { renderWizard } from "./ui/wizard.js";
-import { renderWalkthroughPreview, renderAlgorithmOutput } from "./ui/walkthrough.js";
+import appLogo from "../assets/Logo (Alt).png";
+import {
+  renderEditorCubePreview,
+  renderWalkthroughPreview,
+  renderAlgorithmOutput,
+  bindCubeInteraction
+} from "./ui/walkthrough.js";
 
 const app = document.querySelector("#app");
 app.innerHTML = `
@@ -33,7 +39,10 @@ app.innerHTML = `
     <header class="hero">
       <div class="hero-left">
         <div class="hero-title-row">
-          <h1>Erno</h1>
+          <div class="hero-brand">
+            <img class="hero-logo" src="${appLogo}" alt="" width="40" height="40" draggable="false" />
+            <h1>Erno</h1>
+          </div>
           <p class="hero-subtitle">Create 3x3 cube patterns from any scramble or custom cube state.</p>
           <div class="header-links">
             <a href="https://github.com/yaacoub/Erno" target="_blank" rel="noopener noreferrer" aria-label="View Erno on GitHub">
@@ -49,6 +58,12 @@ app.innerHTML = `
       <section id="step1" class="section-block controls compact-section wizard-step card" data-step="1">
         <div class="section-layout">
           <div class="section-cube-column">
+            <div class="preview-toggle-row">
+              <div id="toggleSourceView" class="preview-toggle-btn" role="group" aria-label="Starting cube view">
+                <button class="preview-toggle-option active" data-view="2d" type="button" aria-pressed="true">2D</button>
+                <button class="preview-toggle-option" data-view="3d" type="button" aria-pressed="false">3D</button>
+              </div>
+            </div>
             <div class="source-cube-wrap">
               <div id="sourceCube" class="cube-net"></div>
             </div>
@@ -83,6 +98,12 @@ app.innerHTML = `
       <section id="step2" class="section-block controls compact-section wizard-step card" data-step="2">
         <div class="section-layout">
           <div class="section-cube-column">
+            <div class="preview-toggle-row">
+              <div id="toggleTargetView" class="preview-toggle-btn" role="group" aria-label="Target cube view">
+                <button class="preview-toggle-option active" data-view="2d" type="button" aria-pressed="true">2D</button>
+                <button class="preview-toggle-option" data-view="3d" type="button" aria-pressed="false">3D</button>
+              </div>
+            </div>
             <div class="target-preview-wrap">
               <div id="targetCube" class="cube-net"></div>
             </div>
@@ -195,9 +216,8 @@ const wizardPrevBtn = document.querySelector("#wizardPrev");
 const wizardNextBtn = document.querySelector("#wizardNext");
 const errorSlotEls = [...document.querySelectorAll("[data-error-slot]")];
 const toggleStep3ViewBtn = document.querySelector("#toggleStep3View");
-const layoutEl = document.querySelector(".layout");
-const wizardContainerEl = document.querySelector(".wizard-container");
-const wizardNavEl = document.querySelector("#wizardNav");
+const toggleSourceViewBtn = document.querySelector("#toggleSourceView");
+const toggleTargetViewBtn = document.querySelector("#toggleTargetView");
 
 // Initialize elements
 buildPalette(paintPaletteEl, state.paintFace, (face) => setPaintFace("source", face));
@@ -209,6 +229,13 @@ bindStickerPainting(sourceCubeEl, (faceIndex, stickerIndex) => {
 bindStickerPainting(targetCubeEl, (faceIndex, stickerIndex) => {
   paintSticker("target", faceIndex, stickerIndex);
 });
+bindCubeInteraction(sourceCubeEl, (faceIndex, stickerIndex) => {
+  paintSticker("source", faceIndex, stickerIndex);
+});
+bindCubeInteraction(targetCubeEl, (faceIndex, stickerIndex) => {
+  paintSticker("target", faceIndex, stickerIndex);
+});
+bindCubeInteraction(walkthroughCubeEl);
 
 // Bind Event Handlers
 bind("#applyScramble", "click", () => applyScramble(scrambleInputEl.value));
@@ -221,6 +248,12 @@ bind("#nextMove", "click", nextMove);
 bind("#resetWalkthrough", "click", resetWalkthrough);
 toggleStep3ViewBtn.querySelectorAll(".preview-toggle-option").forEach((option) => {
   option.addEventListener("click", () => setStep3ViewMode(option.dataset.view));
+});
+toggleSourceViewBtn.querySelectorAll(".preview-toggle-option").forEach((option) => {
+  option.addEventListener("click", () => setCubeViewMode("source", option.dataset.view));
+});
+toggleTargetViewBtn.querySelectorAll(".preview-toggle-option").forEach((option) => {
+  option.addEventListener("click", () => setCubeViewMode("target", option.dataset.view));
 });
 
 bind("#wizardPrev", "click", () => {
@@ -238,8 +271,6 @@ bind("#wizardNext", "click", () => {
 patternSelectEl.addEventListener("change", () => {
   setTargetPatternById(patternSelectEl.value);
 });
-
-window.addEventListener("resize", syncWizardNavigation);
 
 function bind(selector, event, handler) {
   document.querySelector(selector).addEventListener(event, handler);
@@ -262,10 +293,10 @@ function renderAll(currentState) {
     errorSlotEl.classList.toggle("visible", shouldShow);
   });
 
-  renderCubeNet(sourceCubeEl, currentState.sourceState, true, null, (faceIndex, stickerIndex) => {
+  renderEditorCubePreview(sourceCubeEl, toggleSourceViewBtn, currentState.sourceState, currentState.sourceViewMode, (faceIndex, stickerIndex) => {
     paintSticker("source", faceIndex, stickerIndex);
   });
-  renderCubeNet(targetCubeEl, currentState.targetState, true, null, (faceIndex, stickerIndex) => {
+  renderEditorCubePreview(targetCubeEl, toggleTargetViewBtn, currentState.targetState, currentState.targetViewMode, (faceIndex, stickerIndex) => {
     paintSticker("target", faceIndex, stickerIndex);
   });
 
@@ -278,17 +309,6 @@ function renderAll(currentState) {
 
   scrambleInputEl.value = currentState.sourceScrambleText;
   patternSelectEl.value = currentState.targetPattern.id;
-  syncWizardNavigation();
-}
-
-function syncWizardNavigation() {
-  const contentBottom = wizardContainerEl.getBoundingClientRect().bottom;
-  const navHeight = wizardNavEl.getBoundingClientRect().height;
-  const fixedNavTop = window.innerHeight - navHeight;
-  const shouldFlow = contentBottom > fixedNavTop + 1;
-
-  layoutEl.classList.toggle("wizard-nav-flow", shouldFlow);
-  wizardNavEl.classList.toggle("flow", shouldFlow);
 }
 
 // Initial render
