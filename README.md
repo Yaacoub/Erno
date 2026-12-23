@@ -1,6 +1,4 @@
-<img align="left" src="assets/Logo (Alt).png" alt="Erno logo" width="32" style="padding-right: 10px;" />
-
-# Erno
+# <img align="left" src="assets/Logo (Alt).png" alt="Erno logo" width="32" style="padding-right: 10px;" /> Erno
 
 ![Status: Beta](https://img.shields.io/badge/status-beta-blue)
 
